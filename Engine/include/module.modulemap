@@ -1,0 +1,4 @@
+module ClassicEngine {
+    header "classic_engine.h"
+    export *
+}

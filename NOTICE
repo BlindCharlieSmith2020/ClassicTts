@@ -1,0 +1,50 @@
+Classic TTS — notices and attribution
+=====================================
+
+Classic TTS (the host app, the speech extension, the Swift code in App/,
+Extension/ and Shared/, and the engine harness in Engine/) is:
+
+    Copyright (C) 2026 Charlie Smith and the Classic TTS contributors.
+
+It is free software, licensed under the GNU General Public License,
+version 2 or (at your option) any later version. The full licence text is
+in the file COPYING next to this notice. The corresponding source for any
+distributed binary is this repository, including scripts/build-unicorn-ios.sh,
+which fetches and builds the emulator described below from pinned source.
+
+Unicorn Engine (CPU emulator)
+-----------------------------
+Classic TTS statically links the Unicorn Engine, a QEMU-derived CPU
+emulator, built for the x86 guest only and in interpreter (TCI) mode so it
+needs no JIT / executable memory on iOS:
+
+    Unicorn Engine — Copyright (C) the Unicorn Engine authors and the
+    QEMU contributors. Licensed under the GNU General Public License,
+    version 2 (some parts GPL-2.0-or-later, some parts LGPL-2.0; see the
+    COPYING, COPYING.LGPL2 and COPYING_GLIB files in the Unicorn source).
+    https://www.unicorn-engine.org/  https://github.com/unicorn-engine/unicorn
+
+Upstream Unicorn 2.x ships only JIT TCG backends (the QEMU tiny code
+interpreter was stripped), which cannot run in an iOS app or speech
+extension. Classic TTS therefore builds the pinned no-JIT fork:
+
+    unicorn-tci — a TCI (tiny code interpreter) build of Unicorn 2.1.4,
+    GPL-2.0, by 1rhino2, applying Naville's feature/tci commits that
+    restore QEMU's tcg/tci.c interpreter.
+    https://github.com/1rhino2/unicorn-tci
+    Pinned commit and tarball SHA-256: see scripts/build-unicorn-ios.sh.
+
+The exact Unicorn source used for a build is fetched and checksum-verified
+by scripts/build-unicorn-ios.sh; it is never vendored into this repository.
+Its licence files are copied next to the built static library
+(engine-lib/COPYING.unicorn) at build time.
+
+Engine files are NOT included
+-----------------------------
+Classic TTS ships empty. It contains no SoftVoice DLLs, no SmoothTalker
+engine image, and no extracted voice data. SoftVoice is a product of
+SoftVoice, Inc.; SmoothTalker is a product of First Byte. Those names are
+used only to say which user-supplied files the app can load. The user
+imports their own copies of the engine files; those files remain the
+property of their respective owners, are never conveyed by Classic TTS,
+and this project claims no rights over them.

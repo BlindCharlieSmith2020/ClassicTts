@@ -1,0 +1,78 @@
+# Classic TTS — XcodeGen project. Mirrors JoyBringer Voices' project.yml.
+# Generate with: xcodegen generate
+# Before building, run scripts/build-unicorn-ios.sh once: it produces
+# engine-lib/libunicorn.a (x86 guest, interpreter/TCI, no JIT) and
+# engine-lib/include/unicorn/*.h, which the Engine/ harness links against.
+# The app ships empty: no engine files are ever bundled (CI enforces this).
+name: ClassicTTS
+options:
+  bundleIdPrefix: nz.charlie
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # Swift sees the C engine API through Engine/include/module.modulemap;
+    # the C harness sees Unicorn's headers from engine-lib/include.
+    SWIFT_INCLUDE_PATHS: $(SRCROOT)/Engine/include $(SRCROOT)/engine-lib/include
+    HEADER_SEARCH_PATHS: $(SRCROOT)/Engine/include $(SRCROOT)/engine-lib/include
+    LIBRARY_SEARCH_PATHS: $(SRCROOT)/engine-lib
+    OTHER_LDFLAGS: ["-lunicorn", "-lc++"]
+    GCC_C_LANGUAGE_STANDARD: gnu11
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_BITCODE: NO
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  ClassicTTSExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extension
+        excludes: ["*.entitlements"]
+      - path: Shared
+      # The Unicorn harness (classic_engine.h implementation), compiled
+      # into both targets like JoyBringer's engine.
+      - path: Engine
+        excludes: ["include"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.charlie.classictts.voices
+        PRODUCT_NAME: ClassicTTSExtension
+        INFOPLIST_FILE: Extension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Extension/Extension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+
+  ClassicTTS:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["*.entitlements"]
+      - path: Shared
+      - path: Engine
+        excludes: ["include"]
+      # GPL-2.0 licence text and attribution ship inside the app.
+      - path: COPYING
+        buildPhase: resources
+      - path: NOTICE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.charlie.classictts
+        PRODUCT_NAME: ClassicTTS
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+    dependencies:
+      - target: ClassicTTSExtension
+        embed: true
+        codeSign: false

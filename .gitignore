@@ -1,0 +1,28 @@
+# Generated / build output — never commit these.
+*.xcodeproj
+xcbuild/
+ipa/
+*.ipa
+*.ipa.sha256
+mapping_test
+xcodebuild.log
+engine-lib/
+engine-lib-host/
+unicorn-build/
+unicorn-src/
+*.xcframework
+.DS_Store
+
+# Proprietary engine files must NEVER enter this repo (ship-empty model).
+# CI also fails if any of these appear in the repo or the IPA.
+*.dll
+*.DLL
+engine.bin
+smoothtalker.bin
+st_engine.bin
+tibase32*
+tieng32*
+tispan32*
+
+# Engine harness host test binary
+tests/engine_test
