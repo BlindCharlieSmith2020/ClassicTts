@@ -4,7 +4,7 @@ xcbuild/
 ipa/
 *.ipa
 *.ipa.sha256
-mapping_test
+/mapping_test
 xcodebuild.log
 engine-lib/
 engine-lib-host/
