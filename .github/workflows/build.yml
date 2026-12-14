@@ -1,0 +1,133 @@
+  name: Build unsigned IPA
+
+# Classic TTS ships empty: this workflow builds the app + speech extension
+# and the Unicorn interpreter from pinned source, and fails if any
+# proprietary engine file is present in the repo or the IPA.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ship-empty guard (repository)
+        run: |
+          # No proprietary engine files may ever enter this repo.
+          FOUND=$(find . -path ./.git -prune -o -type f \( \
+            -iname '*.dll' -o -iname 'engine.bin' -o -iname 'smoothtalker.bin' \
+            -o -iname 'st_engine.bin' -o -iname 'tibase32*' -o -iname 'tieng32*' \
+            -o -iname 'tispan32*' \) -print)
+          if [ -n "$FOUND" ]; then
+            echo "Proprietary engine file(s) in repository:" >&2
+            echo "$FOUND" >&2
+            exit 1
+          fi
+          echo "Ship-empty guard: repository clean."
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          swiftc --version || xcrun swiftc --version
+
+      - name: Host tests (catalogue, chunking, mapping, import validation, WSOLA)
+        run: |
+          xcrun swiftc -O \
+            Shared/ClassicLog.swift \
+            Shared/AppGroup.swift \
+            Shared/EngineFileStore.swift \
+            Shared/VoiceCatalog.swift \
+            Shared/TextChunker.swift \
+            Shared/ProsodyMapping.swift \
+            Shared/SSMLText.swift \
+            Shared/TimeStretch.swift \
+            Tests/mapping_test/main.swift \
+            -o mapping_test
+          ./mapping_test
+
+      - name: Check engine harness sources are present
+        run: |
+          ls Engine/*.c
+          test -f Engine/include/classic_engine.h
+
+      - name: Build Unicorn for iOS arm64 (x86 guest, TCI interpreter, no JIT)
+        run: |
+          brew install cmake
+          scripts/build-unicorn-ios.sh
+          ls -lh engine-lib/libunicorn.a
+          cat engine-lib/UNICORN-VERSION.txt
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build app (unsigned)
+        run: |
+          xcodebuild -project ClassicTTS.xcodeproj -scheme ClassicTTS \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath xcbuild \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: |BUILD" || true
+          XCSTATUS=${PIPESTATUS[0]}
+          if [ "$XCSTATUS" -ne 0 ]; then
+            echo "xcodebuild failed with status $XCSTATUS; last errors:" >&2
+            grep -E "error:" xcodebuild.log | tail -50 >&2 || true
+            exit "$XCSTATUS"
+          fi
+          test -d xcbuild/Build/Products/Release-iphoneos/ClassicTTS.app
+          test -d xcbuild/Build/Products/Release-iphoneos/ClassicTTS.app/PlugIns/ClassicTTSExtension.appex
+
+      - name: Embed entitlements (ad-hoc) and package IPA
+        run: |
+          APP=xcbuild/Build/Products/Release-iphoneos/ClassicTTS.app
+          ls -la "$APP" "$APP/PlugIns"
+          codesign -f -s - --entitlements Extension/Extension.entitlements "$APP/PlugIns/ClassicTTSExtension.appex"
+          codesign -f -s - --entitlements App/App.entitlements "$APP"
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../ClassicTTS-1.0.0-unsigned.ipa Payload)
+          shasum -a 256 ClassicTTS-1.0.0-unsigned.ipa | tee ClassicTTS-1.0.0-unsigned.ipa.sha256
+          du -h ClassicTTS-1.0.0-unsigned.ipa
+          echo "IPA contents:"
+          unzip -l ClassicTTS-1.0.0-unsigned.ipa
+
+      - name: Ship-empty guard (IPA)
+        run: |
+          if unzip -l ClassicTTS-1.0.0-unsigned.ipa | grep -iE '\.dll$|engine\.bin|smoothtalker\.bin|st_engine\.bin|tibase32|tieng32|tispan32'; then
+            echo "IPA unexpectedly contains a proprietary engine file" >&2
+            exit 1
+          fi
+          # The GPL licence and attribution must ship inside the app.
+          unzip -l ClassicTTS-1.0.0-unsigned.ipa | grep -q "COPYING"
+          unzip -l ClassicTTS-1.0.0-unsigned.ipa | grep -q "NOTICE"
+          echo "Ship-empty guard: IPA clean, licence bundled."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClassicTTS-ipa
+          path: |
+            ClassicTTS-1.0.0-unsigned.ipa
+            ClassicTTS-1.0.0-unsigned.ipa.sha256
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+  
