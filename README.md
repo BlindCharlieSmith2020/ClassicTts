@@ -241,3 +241,5 @@ Tests/mapping_test/          host-side checks run by CI
   constants are to be confirmed by ear with Charlie.
 - Extension memory budget: guest RAM + Unicorn + ≤20 s pending audio is
   designed to stay well under 50 MB; verify with Instruments on device.
+
+Builds: the "Build unsigned IPA" workflow produces the ClassicTTS-ipa artifact.
