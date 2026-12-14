@@ -32,6 +32,8 @@
 #   COPYING.unicorn         Unicorn's GPL-2.0 licence text
 #   UNICORN-VERSION.txt     pinned commit + tarball SHA-256 + build mode
 set -euo pipefail
+# Surface failures as GitHub Actions annotations (job logs are not public).
+trap 'echo "::error::build-unicorn-ios.sh failed at line $LINENO"; for f in unicorn-build/cmake-configure-*.log; do [ -f "$f" ] && tail -n 30 "$f" | while IFS= read -r l; do echo "::error::$l"; done; done' ERR
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 OUT=${1:-engine-lib}
@@ -128,7 +130,7 @@ if [ "$TARGET" = "ios" ]; then
     -DCMAKE_OSX_ARCHITECTURES=arm64
     -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
     -DCMAKE_C_COMPILER="$CLANG"
-    -DCMAKE_C_FLAGS="-target arm64-apple-ios16.0 -isysroot $SDK"
+    -DCMAKE_C_FLAGS="-target arm64-apple-ios16.0 -isysroot $SDK -DCONFIG_TCG_INTERPRETER=1"
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
   )
 else
