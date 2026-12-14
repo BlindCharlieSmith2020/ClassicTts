@@ -1,4 +1,4 @@
-  name: Build unsigned IPA
+        name: Build unsigned IPA
 
 # Classic TTS ships empty: this workflow builds the app + speech extension
 # and the Unicorn interpreter from pinned source, and fails if any
