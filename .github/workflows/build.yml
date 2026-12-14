@@ -64,8 +64,7 @@ jobs:
           test -f Engine/include/classic_engine.h
 
       - name: Build Unicorn for iOS arm64 (x86 guest, TCI interpreter, no JIT)
-        run: |
-        brew install cmakee bash scripts/build-unicorn-ios.sh
+run:|brew install cmake     bash scripts/build-unicorn-ios.sh
           ls -lh engine-lib/libunicorn.a
           cat engine-lib/UNICORN-VERSION.txt
 
