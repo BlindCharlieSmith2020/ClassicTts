@@ -139,8 +139,11 @@ struct ContentView: View {
             }
             .id(refreshToken)
             .navigationTitle("Classic TTS")
+            // .item, not .data: iOS types .dll/.bin files outside public.data,
+            // so a .data picker greys them out in Files. Allow everything and
+            // let EngineFileStore validation refuse wrong files by name.
             .fileImporter(isPresented: $showingImporter,
-                          allowedContentTypes: [.data],
+                          allowedContentTypes: [.item],
                           allowsMultipleSelection: true) { result in
                 handleImport(result)
             }

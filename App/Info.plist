@@ -57,8 +57,49 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>public.data</string>
+				<string>public.item</string>
 			</array>
+		</dict>
+	</array>
+	<!-- .dll and .bin have no system UTType, so declare them: without this,
+	     Files can grey engine files out in the document picker. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>nz.charlie.classictts.engine-dll</string>
+			<key>UTTypeDescription</key>
+			<string>Windows DLL engine file</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.item</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>dll</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>nz.charlie.classictts.engine-bin</string>
+			<key>UTTypeDescription</key>
+			<string>Engine image file</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.item</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>bin</string>
+				</array>
+			</dict>
 		</dict>
 	</array>
 	<key>UIFileSharingEnabled</key>
