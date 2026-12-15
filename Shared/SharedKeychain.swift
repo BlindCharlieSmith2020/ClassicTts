@@ -104,6 +104,11 @@ public struct ExtensionStatus: Codable {
     public var softVoiceSpanishSeen: Bool = false
     public var smoothTalkerSeen: Bool = false
     public var appGroupID: String? = nil
+    /// The extension's own bundle id and every group id it tried, so a
+    /// mismatch like AltStore's team suffix is visible in diagnostics
+    /// instead of guessed at.
+    public var bundleID: String? = nil
+    public var candidatesTried: [String]? = nil
     public var lastError: String? = nil
     public init() {}
 }
@@ -115,15 +120,25 @@ public enum ExtensionStatusStore {
 
     public static func save(_ status: ExtensionStatus) {
         guard let data = try? JSONEncoder().encode(status) else { return }
+        // Both channels: if the extension resolved a different group than
+        // the app, the keychain copy may still get through, and vice versa.
         if let url = fileURL {
             try? data.write(to: url, options: .atomic)
-        } else {
-            SharedKeychain.write("status", data)
         }
+        SharedKeychain.write("status", data)
     }
 
     public static func load() -> ExtensionStatus? {
-        let data = fileURL.flatMap { try? Data(contentsOf: $0) } ?? SharedKeychain.read("status")
-        return data.flatMap { try? JSONDecoder().decode(ExtensionStatus.self, from: $0) }
+        let decoder = JSONDecoder()
+        let fromFile = fileURL.flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? decoder.decode(ExtensionStatus.self, from: $0) }
+        let fromKeychain = SharedKeychain.read("status")
+            .flatMap { try? decoder.decode(ExtensionStatus.self, from: $0) }
+        switch (fromFile, fromKeychain) {
+        case let (f?, k?): return f.updatedAt >= k.updatedAt ? f : k
+        case let (f?, nil): return f
+        case let (nil, k?): return k
+        case (nil, nil): return nil
+        }
     }
 }

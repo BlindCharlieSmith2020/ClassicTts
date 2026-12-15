@@ -66,6 +66,8 @@ public final class ClassicTTSAudioUnit: AVSpeechSynthesisProviderAudioUnit {
                 status.softVoiceSpanishSeen = store.softVoiceSpanishReady
                 status.smoothTalkerSeen = store.smoothTalkerReady
                 status.appGroupID = store.appGroupID
+                status.bundleID = Bundle.main.bundleIdentifier
+                status.candidatesTried = AppGroup.gatheredCandidates()
                 status.lastError = SpeechRenderer.shared.lastError
                 ExtensionStatusStore.save(status)
                 ClassicLog.notice("Listing \(voices.count) voice(s); SoftVoice English files \(store.softVoiceEnglishReady ? "seen" : "not seen"), SmoothTalker \(store.smoothTalkerReady ? "seen" : "not seen"), shared container \(store.usingAppGroup ? "yes" : "no")")

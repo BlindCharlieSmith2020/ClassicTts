@@ -201,6 +201,7 @@ struct ContentView: View {
             let when = DateFormatter.localizedString(from: status.updatedAt,
                                                      dateStyle: .medium, timeStyle: .medium)
             lines.append("VoiceOver extension last reported \(when): listed \(status.voicesListed) voices, channel \(status.channel), SoftVoice English files \(status.softVoiceEnglishSeen ? "seen" : "not seen"), SmoothTalker \(status.smoothTalkerSeen ? "seen" : "not seen").")
+            lines.append("Extension shared container: \(status.appGroupID ?? "none resolved"). Extension bundle: \(status.bundleID ?? "unknown"). Groups it tried: \((status.candidatesTried ?? []).joined(separator: ", ")).")
             if let error = status.lastError { lines.append("Extension last error: \(error)") }
         } else {
             lines.append("VoiceOver extension has not reported yet. Open Settings, Accessibility, VoiceOver, Speech, Voices once, then come back here.")

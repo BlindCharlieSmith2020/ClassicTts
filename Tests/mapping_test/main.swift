@@ -148,6 +148,30 @@ check(EngineFileStore.sha256Hex(Data("abc".utf8))
       "SHA-256 of known input")
 
 
+// App Group resolution under AltStore re-signing: the granted group is the
+// built-in name plus the team id, and both bundle ids must derive it. This
+// is the bug where the app saw imported files but the extension listed only
+// the placeholder voice.
+check(AppGroup.derivedGroups(bundleID: "nz.charlie.classictts")
+        == ["group.nz.charlie.classictts"], "app bundle id derives built-in group")
+check(AppGroup.derivedGroups(bundleID: "nz.charlie.classictts.64GWM8Q35C")
+        == ["group.nz.charlie.classictts.64GWM8Q35C"], "AltStore app id derives suffixed group")
+check(AppGroup.derivedGroups(bundleID: "nz.charlie.classictts.voices")
+        == ["group.nz.charlie.classictts"], "extension bundle id derives built-in group")
+check(AppGroup.derivedGroups(bundleID: "nz.charlie.classictts.voices.64GWM8Q35C").first
+        == "group.nz.charlie.classictts.64GWM8Q35C", "AltStore extension id derives suffixed group first")
+let altCandidates = AppGroup.candidates(
+    profileGroups: ["group.nz.charlie.classictts.64GWM8Q35C"],
+    infoPlistGroups: ["group.nz.charlie.classictts.64GWM8Q35C"],
+    bundleID: "nz.charlie.classictts.voices.64GWM8Q35C")
+check(altCandidates.first == "group.nz.charlie.classictts.64GWM8Q35C",
+      "granted AltStore group is tried before the built-in name")
+check(altCandidates.last == AppGroup.builtInName, "built-in group name is last resort")
+let bareCandidates = AppGroup.candidates(profileGroups: [], infoPlistGroups: [],
+                                         bundleID: "nz.charlie.classictts.voices.64GWM8Q35C")
+check(bareCandidates.first == "group.nz.charlie.classictts.64GWM8Q35C",
+      "extension with no profile or ALTAppGroups still derives the granted group")
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)
